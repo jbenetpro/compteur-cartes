@@ -1,0 +1,33 @@
+{
+  "name": "compteur-cartes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios",
+    "serveur": "cd serveur-photo && wrangler deploy"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/bangers": "^5.3.1",
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
+    "@fontsource/righteous": "^5.3.1",
+    "@fontsource/rubik": "^5.3.1",
+    "@fontsource/russo-one": "^5.3.1",
+    "wrangler": "^4.177.0"
+  }
+}

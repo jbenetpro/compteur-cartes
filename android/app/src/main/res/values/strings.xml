@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Compteur Uno</string>
+    <string name="title_activity_main">Compteur Uno</string>
+    <string name="package_name">fr.jbenet.compteurcartes</string>
+    <string name="custom_url_scheme">fr.jbenet.compteurcartes</string>
+</resources>

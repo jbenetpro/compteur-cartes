@@ -1,0 +1,19 @@
+{
+  "appId": "fr.jbenet.compteurcartes",
+  "appName": "Compteur Uno",
+  "webDir": "www",
+  "backgroundColor": "#d7222b",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+name: Application Android
+on: [workflow_dispatch]
+permissions: { contents: read }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      CLE_ANDROID: ${{ secrets.CLE_ANDROID }}
+      CLE_MOT_DE_PASSE: ${{ secrets.CLE_MOT_DE_PASSE }}
+      NUMERO_VERSION: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npx cap sync android
+      - name: Vérifier la clé de signature
+        run: |
+          if [ -z "$CLE_ANDROID" ] || [ -z "$CLE_MOT_DE_PASSE" ]; then
+            echo "::error::Ajoutez les secrets CLE_ANDROID et CLE_MOT_DE_PASSE (voir LISEZMOI.md, partie Android)."; exit 1
+          fi
+          echo "$CLE_ANDROID" | base64 -d > "$RUNNER_TEMP/compteur.jks"
+          echo "CLE_FICHIER=$RUNNER_TEMP/compteur.jks" >> "$GITHUB_ENV"
+      - run: chmod +x gradlew && ./gradlew assembleRelease bundleRelease
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compteur-android
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab

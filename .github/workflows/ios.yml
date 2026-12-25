@@ -1,0 +1,13 @@
+# Vérifie que le projet iOS se compile. L'installation sur iPhone se fait avec Xcode (voir LISEZMOI.md).
+name: Contrôle iOS
+on: [workflow_dispatch]
+permissions: { contents: read }
+jobs:
+  compile:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && npx cap sync ios
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

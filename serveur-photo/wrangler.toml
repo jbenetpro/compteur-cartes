@@ -1,0 +1,10 @@
+name = "compteur-photo"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[vars]
+MODELE = "claude-opus-5-6"
+# https://localhost = Android, capacitor://localhost = iOS.
+# Ajoutez l'adresse de la version web, sans chemin, par exemple : https://moncompte.github.io
+ORIGINES = "https://localhost,capacitor://localhost"
