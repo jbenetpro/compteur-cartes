@@ -84,4 +84,4 @@ Avec un compte Apple gratuit, l'application expire au bout de 7 jours et il faut
 
 ## Modifier l'application
 
-Modifiez `www`, changez `VERSION` dans `www/sw.js`, puis lancez `npx cap sync` et refabriquez.
+Modifiez `www`, changez `VERSION` dans `www/sw.js`, puis envoyez vos changements sur GitHub : la version web se met à jour toute seule. Pour Android et iOS, lancez `npx cap sync` et refabriquez.
