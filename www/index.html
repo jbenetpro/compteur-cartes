@@ -231,6 +231,7 @@ svg.art{overflow:hidden}svg.art text{font-family:var(--disp),Rubik,sans-serif;fo
 [data-v=mbcirc]{--ground:#2f68d8;--g2:#2558bd;--og:#fff;--ink:#0f1f42;--soft:#eaf0fd;--line:#c6d5f5;--mute:#4b5c82;--k:#0f1f42;--pat:repeating-conic-gradient(var(--g2) 0 25%,transparent 0 50%) 0 0/60px 60px}
 [data-v=mbrush]{--ground:#0d2b45;--g2:#17cfa0;--og:#fff;--ink:#0d2b45;--soft:#e6f7f2;--line:#bde5d9;--mute:#47616f;--act:#17cfa0;--onact:#06251c;--k:#0d2b45;--pat:repeating-linear-gradient(100deg,transparent 0 88px,var(--g2) 0 92px,transparent 0 128px,var(--g2) 0 130px)}
 [data-v=mbfun]{--ground:#e4327c;--g2:#ffd23e;--og:#fff;--ink:#4a0a27;--soft:#feecf3;--line:#f7c8dc;--mute:#80465f;--act:#4a0a27;--k:#4a0a27;--pat:conic-gradient(from 0deg at 50% 180px,var(--g2) 0 6%,transparent 0 16%,var(--g2) 0 22%,transparent 0 34%,var(--g2) 0 40%,transparent 0 62%,var(--g2) 0 68%,transparent 0 84%,var(--g2) 0 90%,transparent 0)}
+.rm{color:var(--warn);justify-self:start}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cf{display:none}}
 
 /* encoches et barres du téléphone */
@@ -611,7 +612,10 @@ async function push(){
 const pack=g=>{const s=status(g),h={id:g.id,at:Date.now(),limit:g.limit,mode:g.mode,ver:g.ver||'classic',n:g.rounds.length+(g.off||0),end:s.end,win:s.win.map(p=>p.name),pl:g.players.map(p=>({n:p.name,t:s.t[p.id]})).sort((a,b)=>(b.t-a.t)*Vg(g).dir)};if(!s.end)h.g=g;return h};
 /* Le détail n'est gardé que pour les 12 parties en pause les plus récentes ; au-delà, la reprise part des totaux. */
 const tidy=()=>{if(S.game)S.hist=S.hist.filter(h=>h.id!==S.game.id);S.hist.sort((a,b)=>b.at-a.at);let k=0;S.hist=S.hist.slice(0,40);for(const h of S.hist)if(h.g&&++k>12)delete h.g};
-const addHist=h=>{const i=S.hist.findIndex(x=>x.id===h.id);if(i<0)S.hist.push(h);else if(h.at>S.hist[i].at)S.hist[i]=h};
+/* Parties supprimées : leur identifiant est gardé pour qu'une ancienne copie ne les fasse pas revenir. */
+const gone=id=>(S.del||[]).includes(id);
+const bury=l=>{S.del=[...new Set([...(S.del||[]),...l])].slice(-300);S.hist=S.hist.filter(h=>!gone(h.id));if(S.game&&gone(S.game.id)){S.game=null;S.draft=null;wipe()}};
+const addHist=h=>{if(gone(h.id))return;const i=S.hist.findIndex(x=>x.id===h.id);if(i<0)S.hist.push(h);else if(h.at>S.hist[i].at)S.hist[i]=h};
 const archive=(g,all)=>{if(g&&(all||g.rounds.length))addHist(pack(g))};
 const revive=h=>{if(h.g)return h.g;
   const pl=h.pl.map(p=>({id:uid(),name:p.n})),e={};pl.forEach((p,i)=>e[p.id]={cards:[],direct:Number(h.pl[i].t)||0,pts:Number(h.pl[i].t)||0});
@@ -621,10 +625,10 @@ const paused=()=>S.hist.filter(h=>!h.end);
 function incoming(d){
   let R;try{R=JSON.parse(d.json)}catch{return}
   if(R.at===S.at)return;
-  const mine=S.hist;
-  if(R.at>S.at){S=R;mine.forEach(addHist);tidy();
+  const mine=S.hist,dead=[...(S.del||[]),...(R.del||[])];
+  if(R.at>S.at){S=R;bury(dead);mine.forEach(addHist);tidy();
     for(const d of[ed,cam])if(d.open)d.close();U.view=S.draft?'round':S.game?'game':'home';local();render()}
-  else if(!ready){R.hist.forEach(addHist);
+  else if(!ready){bury(dead);R.hist.forEach(addHist);
     if(R.game&&(!S.game||R.game.id!==S.game.id))archive(R.game);tidy();dirty=true;if(U.view==='hist'||U.view==='home'||U.view==='setup'&&!app.contains(document.activeElement))render()}
 }
 (async()=>{try{
@@ -719,11 +723,11 @@ deal(){const d=S.draft,X=ver(),k=d.k||(d.k={}),i=dIdx(d);
 return`<div class="wrap" style="gap:20px"><h2>${cap1(rw(X))} ${rn(S.game,i)}</h2><p>${X.ask}</p>${DEAL[X.deal].form(k,d.o||S.game.vals,d.ids,X,i)}
 <div id="pv">${pvHTML()}</div>
 <div class="foot"><div class="row" style="flex-wrap:nowrap"><button type="button" style="min-height:58px" data-a="cancel">Annuler</button>${X.deal==='sking'&&d.i==null?'<button type="button" style="min-height:58px" data-a="game">Garder et jouer</button>':''}<button class="main grow" type="button" id="okd" data-a="ok" ${dealt2()?'':'disabled'}>Valider</button></div></div>${d.i==null?'':`<button type="button" data-a="del">Supprimer ${laR(X)}</button>`}</div>`},
-hist(){const g=S.game,line=(h,x)=>`<section class="pl"><p class="nm">${x}</p><p>${h.pl.map(p=>`${esc(p.n)} ${Number(p.t)}`).join(', ')}</p><p class="mute">${new Date(h.at).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}, ${(VER[h.ver]||VER.classic).name}, ${Number(h.n)} ${rw(VER[h.ver]||VER.classic)}${h.n>1?'s':''}${h.limit!=null?', limite '+Number(h.limit):''}</p>`,now=g&&g.rounds.length?pack(g):null,z=paused(),f=S.hist.filter(h=>h.end);
-return`<div class="wrap"><h2>Parties</h2>${now?`<div><h3>${now.end?'Dernière partie':'En cours'}</h3>${line(now,now.end?esc(now.win.join(' et '))+(now.win.length>1?' gagnent':' gagne'):'Partie en cours')}<button type="button" class="on" data-a="game">${now.end?'Revoir le résultat':'Continuer'}</button></section></div>`:''}
-${z.length?`<div><h3>À reprendre</h3>${z.map(h=>line(h,'Partie en pause')+`<button type="button" class="on" data-a="resume" data-i="${esc(h.id)}">Reprendre</button></section>`).join('')}</div>`:''}
-${f.length?`<div><h3>Terminées</h3>${f.map(h=>line(h,esc(h.win.join(' et '))+(h.win.length>1?' gagnent':' gagne'))+'</section>').join('')}</div>`:''}
-${now||S.hist.length?'':'<p>Vos parties apparaîtront ici après la première manche.</p>'}<button class="main" type="button" data-a="back">Retour</button></div>`},
+hist(){const rm=(id,t)=>`<button type="button" class="rm" data-a="erase" data-i="${esc(id)}" aria-label="Supprimer ${esc(t)}">Supprimer</button>`,g=S.game,line=(h,x)=>`<section class="pl"><p class="nm">${x}</p><p>${h.pl.map(p=>`${esc(p.n)} ${Number(p.t)}`).join(', ')}</p><p class="mute">${new Date(h.at).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}, ${(VER[h.ver]||VER.classic).name}, ${Number(h.n)} ${rw(VER[h.ver]||VER.classic)}${h.n>1?'s':''}${h.limit!=null?', limite '+Number(h.limit):''}</p>`,now=g&&g.rounds.length?pack(g):null,z=paused(),f=S.hist.filter(h=>h.end);
+return`<div class="wrap"><h2>Parties</h2>${now?`<div><h3>${now.end?'Dernière partie':'En cours'}</h3>${line(now,now.end?esc(now.win.join(' et '))+(now.win.length>1?' gagnent':' gagne'):'Partie en cours')}<div class="row"><button type="button" class="on grow" data-a="game">${now.end?'Revoir le résultat':'Continuer'}</button>${rm(g.id,'cette partie')}</div></section></div>`:''}
+${z.length?`<div><h3>À reprendre</h3>${z.map(h=>line(h,'Partie en pause')+`<div class="row"><button type="button" class="on grow" data-a="resume" data-i="${esc(h.id)}">Reprendre</button>${rm(h.id,'cette partie')}</div></section>`).join('')}</div>`:''}
+${f.length?`<div><h3>Terminées</h3>${f.map(h=>line(h,esc(h.win.join(' et '))+(h.win.length>1?' gagnent':' gagne'))+rm(h.id,'cette partie')+'</section>').join('')}${f.length>1?'<button type="button" style="width:100%;margin-top:14px" data-a="eraseall">Supprimer toutes les parties terminées</button>':''}</div>`:''}
+${now||S.hist.length?'':'<p>Vos parties apparaîtront ici après la première manche.</p>'}<p class="mute">Ces parties sont enregistrées sur cet appareil seulement. Les autres membres de la famille ne les voient pas.</p><button class="main" type="button" data-a="back">Retour</button></div>`},
 demo(){return V.prog()},
 prog(){const dm=U.view==='demo',g=G(),L=g.limit,K=g.ver||'classic',n=g.rounds.length,s=status(g),t=s.t,ord=first(orders(g)[n],s),X=Vg(g),nr=nrOf(g),near=rank(g.players.filter(p=>!hit(t[p.id],g)),t,1)[0],low=t[ord[0].id];
 return`<div class="wrap" id="race" style="margin-top:14px;gap:16px"><h2>${SCN[K][0]}</h2>${dm?'<p class="mute">Exemple avec des joueurs et des points inventés. Votre partie n’est pas modifiée.</p>':g.off?`<p class="pause">Cette partie a été reprise à partir de ses totaux : le détail des ${g.off+1} premières manches n’existe pas. Chaque nouvelle manche aura son jalon.<button type="button" class="on" data-a="demo" data-i="${K}">Voir un exemple de course complète</button></p>`:''}<p class="say" id="say" role="status">${headline(g)}</p>
@@ -983,6 +987,8 @@ home(stay){const g=S.game;if(g){if(S.draft)g.draft=S.draft;archive(g,1);S.game=n
 edit(){const g=S.game;U.set={names:g.players.map(p=>p.name),limit:g.limit,mode:g.mode,ver:g.ver||'classic',vals:{...dvals(ver()),...g.vals},edit:true};go('setup')},
 game(){U.set=null;go('game')},
 hist(){if(U.view!=='hist')U.from=U.view;go('hist')},
+erase(id){const g=S.game&&S.game.id===id?pack(S.game):S.hist.find(h=>h.id===id);if(!g)return;ask(`Supprimer cette partie de ${(VER[g.ver]||VER.classic).name} ?`,'Supprimer',()=>{bury([id]);save();const y=scrollY;render();scrollTo(0,y)})},
+eraseall(){const l=S.hist.filter(h=>h.end).map(h=>h.id);ask(`Supprimer les ${l.length} parties terminées ?`,'Tout supprimer',()=>{bury(l);save();render()})},
 back(){go(U.from||(S.game?'game':'home'))},
 round(){wipe();if(!S.draft)S.draft={id:uid(),i:null,ids:S.game.mode==='elim'?status(S.game).live.map(p=>p.id):S.game.players.map(p=>p.id),e:{},side:S.game.side||'claire',...(ver().deal?{k:{}}:{})};if(S.draft&&ver().game==='skull'&&!Object.keys(S.draft.k).length){const c=discs(S.game);S.draft.ids=S.game.players.filter(p=>c[p.id]>0).map(p=>p.id)}save();go('round')},
 kset(i){const[k,v]=i.split(','),K=S.draft.k;if(k==='cap')delete K.p;if(String(K[k])===v&&!/^a\d/.test(k))delete K[k];else K[k]=v;if(/^a\d/.test(k)&&v==='0')delete K[k];if(k==='t'&&K.w===v)delete K.w;save();const y=scrollY;render();scrollTo(0,y)},
