@@ -1,6 +1,6 @@
-/* Lecture des cartes Uno dans l'appareil : aucun envoi sur Internet.
-   1. repère les cartes, 2. recadre chacune, 3. l'identifie. Modèle entraîné sur des photos publiées sous licence CC BY 4.0 (voir LISEZMOI). */
-window.lecteurUno=M=>{
+/* Lecture des cartes (Uno, 6 qui prend) dans l'appareil : aucun envoi sur Internet.
+   1. repère les cartes, 2. recadre chacune, 3. l'identifie. Un modèle par jeu, voir LISEZMOI pour leurs sources. */
+window.lecteurCartes=M=>{
   const raw=Uint8Array.from(atob(M.w),c=>c.charCodeAt(0));let off=0;
   const load=l=>{const n=l.o*l.i*l.k[0]*l.k[1],s=new Float32Array(raw.slice(off,off+4*l.o).buffer);off+=4*l.o;const b=new Float32Array(raw.slice(off,off+4*l.o).buffer);off+=4*l.o;const q=new Int8Array(raw.buffer,off,n);off+=n;const w=new Float32Array(n),m=n/l.o;for(let i=0;i<n;i++)w[i]=q[i]*s[i/m|0];return{...l,w,b}};
   const D={};for(const k in M.det)D[k]=M.det[k].map(load);const C=M.cls.map(load);
@@ -20,7 +20,7 @@ window.lecteurUno=M=>{
   const halve=(src,w,h,W,H)=>{let c=src,a=w,b=h;while(a>W*2){const[d,x]=canvas(a>>1,b>>1);x.drawImage(c,0,0,a>>1,b>>1);c=d;a>>=1;b>>=1}const[d,x]=canvas(W,H);x.imageSmoothingQuality='high';x.drawImage(c,0,0,W,H);return x.getImageData(0,0,W,H)};
   /* transformation du carré unité vers un quadrilatère */
   const homo=q=>{const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3,a=x1-x2,b=x3-x2,c=y1-y2,d=y3-y2,z=a*d-b*c||1e-9,g=(sx*d-b*sy)/z,h=(a*sy-sx*c)/z;return(u,v)=>{const w=g*u+h*v+1;return[((x1-x0+g*x1)*u+(x3-x0+h*x3)*v+x0)/w,((y1-y0+g*y1)*u+(y3-y0+h*y3)*v+y0)/w]}};
-  const cut=(I,q)=>{const W=64,H=96,f=homo(q),n=W*H,d=new Float32Array(3*n),{data:p,width:w,height:h}=I,s=Math.max(1,Math.min(5,Math.round(Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1])/H)));
+  const cut=(I,q)=>{const[W,H]=M.taille||[64,96],f=homo(q),n=W*H,d=new Float32Array(3*n),{data:p,width:w,height:h}=I,s=Math.max(1,Math.min(5,Math.round(Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1])/H)));
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){let r=0,g=0,b=0;for(let j=0;j<s;j++)for(let i=0;i<s;i++){let[X,Y]=f((x+(i+.5)/s)/W,(y+(j+.5)/s)/H);X=Math.max(0,Math.min(w-1.001,X-.5));Y=Math.max(0,Math.min(h-1.001,Y-.5));const a=X|0,c=Y|0,u=X-a,v=Y-c,k=4*(c*w+a),A=(1-u)*(1-v),B=u*(1-v),C=(1-u)*v,E=u*v,l=4*w;r+=A*p[k]+B*p[k+4]+C*p[k+l]+E*p[k+l+4];g+=A*p[k+1]+B*p[k+5]+C*p[k+l+1]+E*p[k+l+5];b+=A*p[k+2]+B*p[k+6]+C*p[k+l+2]+E*p[k+l+6]}
       const o=y*W+x,m=s*s*255;d[o]=r/m;d[n+o]=g/m;d[2*n+o]=b/m}return{d,c:3,h:H,w:W}};
   const soft=l=>{const m=Math.max(...l),e=l.map(x=>Math.exp(x-m)),s=e.reduce((a,x)=>a+x);return e.map(x=>x/s)};
@@ -36,7 +36,7 @@ window.lecteurUno=M=>{
   return async(src,w,h,opt={})=>{allow=opt.ok?new Set(opt.ok):null;const[cv,x]=canvas(w,h);x.drawImage(src,0,0,w,h);const I=x.getImageData(0,0,w,h);let l=[];for(const L of opt.L||[512,320]){l.push(...find(cv,w,h,L));await pause()}
     l.sort((a,b)=>b.p-a.p);const out=[];let n=0;
     for(const d of l.slice(0,60)){if(out.some(o=>dist([d.x,d.y],o.m)<.3*o.w))continue;let q=quad(d),r=ask(I,q);if(r.v[nv-1]>.9)continue;q=r.q;r=ask(I,q);const m=mid(r.q),W=(dist(r.q[0],r.q[1])+dist(r.q[2],r.q[3]))/2,H=(dist(r.q[0],r.q[3])+dist(r.q[1],r.q[2]))/2;
-      if(++n%4===0)await pause();const i=r.v.indexOf(Math.max(...r.v)),j=r.c.indexOf(Math.max(...r.c));if(i===nv-1||r.v[i]<.4||H/W<1.05||H/W>2.2)continue;
+      if(++n%4===0)await pause();const i=r.v.indexOf(Math.max(...r.v)),j=r.c.indexOf(Math.max(...r.c));if(i===nv-1||r.v[i]<.4||H/W<(M.ratio||[1.05])[0]||H/W>(M.ratio||[0,2.2])[1])continue;
       const e={v:M.v[i],c:M.col[j],sur:r.v[i]>.8&&r.c[j]>.7&&d.p>.5,s:r.v[i],sc:r.c[j],p:d.p,m,w:W,h:H,q:r.q},z=out.findIndex(o=>dist(o.m,m)<.5*Math.min(o.w,W));if(z<0)out.push(e);else if(e.s*e.p>out[z].s*out[z].p)out[z]=e}
     /* sens de lecture : ligne par ligne, de gauche à droite */
     out.sort((a,b)=>a.m[1]-b.m[1]);const rows=[];for(const e of out){const r=rows[rows.length-1];if(r&&e.m[1]-r[r.length-1].m[1]<.45*Math.min(e.h,r[0].h))r.push(e);else rows.push([e])}

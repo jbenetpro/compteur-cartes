@@ -23,11 +23,13 @@ C'est la voie la plus rapide, sans store ni ordinateur Apple.
 
 L'application s'ouvre ensuite en plein écran et fonctionne hors ligne, lecture photo comprise.
 
-## Lecture photo du Uno
+## Lecture photo du Uno et du 6 qui prend !
 
-La lecture se fait dans l'appareil, sans serveur, sans compte et sans envoi de photo. `www/lecteur.js` repère, recadre et identifie les cartes ; `www/modele.js` contient le modèle (environ 700 Ko). Elle reconnaît le Uno classique et la face claire du Uno Flip, cartes posées côte à côte.
+La lecture se fait dans l'appareil, sans serveur, sans compte et sans envoi de photo. `www/lecteur.js` repère, recadre et identifie les cartes ; `www/modele.js` et `www/modele-six.js` contiennent les modèles. Elle reconnaît le Uno classique, la face claire du Uno Flip et le 6 qui prend ! dans son dessin habituel en France (tête de bœuf bleue, gros chiffres arrondis), cartes posées côte à côte et photographiées d'au-dessus.
 
-Le modèle est entraîné avec les photos annotées de [Uno_Card_detection](https://github.com/Stormynova/Uno_Card_detection) (licence MIT), qui regroupe « uno-dataset » de l'université de Trente (CC BY 4.0) et « unocardmodel_v3 » d'Ivan Moskalev (domaine public). Images recadrées et transformées pour l'entraînement.
+Le modèle du Uno est entraîné avec les photos annotées de [Uno_Card_detection](https://github.com/Stormynova/Uno_Card_detection) (licence MIT), qui regroupe « uno-dataset » de l'université de Trente (CC BY 4.0) et « unocardmodel_v3 » d'Ivan Moskalev (domaine public). Images recadrées et transformées pour l'entraînement.
+
+Le modèle du 6 qui prend ! est entraîné sur des scènes fabriquées à partir d'une planche des 104 cartes du dépôt [aangeliayello/6nimmt](https://github.com/aangeliayello/6nimmt), qui n'indique pas de licence. Aucune image de carte n'est présente dans ce dépôt ni dans l'application. Le jeu est de Wolfgang Kramer, édité par Amigo et Gigamic : à garder pour un usage familial, et à revoir avant toute publication dans un store.
 
 ## Étape 3 : application Android
 

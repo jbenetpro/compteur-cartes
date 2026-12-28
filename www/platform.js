@@ -6,16 +6,21 @@
   const plugins = native ? { Preferences: window.capacitorPreferences.Preferences, App: window.capacitorApp.App } : {};
   const STATE = 'compteur-partie';
 
-  /* Lecture photo : lecteur.js et modele.js, chargés à la première photo. Tout reste dans l'appareil. */
-  window.PHOTO_JEUX = ['classic', 'flip'];
+  /* Lecture photo : lecteur.js et le modèle du jeu, chargés à la première photo. Tout reste dans l'appareil. */
+  window.PHOTO_JEUX = ['classic', 'flip', 'six'];
   const CARTES = { classic: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'passe', 'inverse', '+2', 'joker', '+4', 'special'], flip: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '+1', 'passe', 'inverse', 'flip', 'joker', 'joker2'] };
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('lecteur')); }; document.head.append(s); });
-  let lecteur = null;
-  const charger = () => lecteur || (lecteur = Promise.all([script('lecteur.js'), script('modele.js')]).then(() => window.lecteurUno(window.modeleUno)).catch(e => { lecteur = null; throw e; }));
+  const MODELES = { six: ['modele-six.js', 'modeleSix'] }, lecteurs = {};
+  let moteur = null;
+  const charger = jeu => {
+    const [f, n] = MODELES[jeu] || ['modele.js', 'modeleUno'];
+    moteur = moteur || script('lecteur.js').catch(e => { moteur = null; throw e; });
+    return lecteurs[n] = lecteurs[n] || Promise.all([moteur, script(f)]).then(() => window.lecteurCartes(window[n])).catch(e => { delete lecteurs[n]; throw e; });
+  };
   const sample = {
     async limits() { return { images: true }; },
     async json(_, o) {
-      const lire = await charger(), cartes = [];
+      const lire = await charger(o.jeu), cartes = [];
       for (const b of o.images) {
         const u = URL.createObjectURL(b), i = new Image();
         try { i.src = u; await i.decode(); for (const c of await lire(i, i.naturalWidth, i.naturalHeight, { ok: CARTES[o.jeu] })) cartes.push({ v: c.v, c: c.c, barre: c.v === 'passe', net: true, sur: c.sur }); }
