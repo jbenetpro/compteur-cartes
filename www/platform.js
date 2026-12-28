@@ -1,28 +1,27 @@
 /* Remplace les services fournis par Claude quand l'application tourne seule.
    - sauvegarde : dans le téléphone (Preferences en natif, localStorage sur le web)
-   - lecture photo : votre petit serveur, voir le dossier serveur-photo */
+   - lecture photo : dans l'appareil, sans serveur */
 (() => {
-  /* Lecture photo en pause : passez à true pour la réactiver (voir LISEZMOI.md, étape 2). */
-  window.PHOTO_ACTIVE = false;
   const cap = window.Capacitor, native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
   const plugins = native ? { Preferences: window.capacitorPreferences.Preferences, App: window.capacitorApp.App } : {};
-  const KEY = 'compteur-photo-reglages', STATE = 'compteur-partie';
-  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const base64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
+  const STATE = 'compteur-partie';
 
+  /* Lecture photo : lecteur.js et modele.js, chargés à la première photo. Tout reste dans l'appareil. */
+  window.PHOTO_JEUX = ['classic', 'flip'];
+  const CARTES = { classic: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'passe', 'inverse', '+2', 'joker', '+4', 'special'], flip: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '+1', 'passe', 'inverse', 'flip', 'joker', 'joker2'] };
+  const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('lecteur')); }; document.head.append(s); });
+  let lecteur = null;
+  const charger = () => lecteur || (lecteur = Promise.all([script('lecteur.js'), script('modele.js')]).then(() => window.lecteurUno(window.modeleUno)).catch(e => { lecteur = null; throw e; }));
   const sample = {
-    async limits() { const c = read(); return { images: !!(window.PHOTO_ACTIVE && c.url && c.code) }; },
-    async json(prompt, opts) {
-      const c = read(), images = await Promise.all((opts.images || []).map(base64));
-      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 90000);
-      try {
-        const r = await fetch(c.url, { method: 'POST', signal: stop.signal, headers: { 'content-type': 'application/json', 'x-code': encodeURIComponent(c.code) }, body: JSON.stringify({ prompt, images }) });
-        if (r.status === 401) throw { code: 'auth' };
-        if (r.status === 429) throw { code: 'rate_limited' };
-        if (!r.ok) throw { code: 'server' };
-        return await r.json();
-      } catch (e) { throw e && e.code && typeof e.code === 'string' ? e : { code: 'offline' }; }
-      finally { clearTimeout(timer); }
+    async limits() { return { images: true }; },
+    async json(_, o) {
+      const lire = await charger(), cartes = [];
+      for (const b of o.images) {
+        const u = URL.createObjectURL(b), i = new Image();
+        try { i.src = u; await i.decode(); for (const c of await lire(i, i.naturalWidth, i.naturalHeight, { ok: CARTES[o.jeu] })) cartes.push({ v: c.v, c: c.c, barre: c.v === 'passe', net: true, sur: c.sur }); }
+        finally { URL.revokeObjectURL(u); }
+      }
+      return { cartes };
     }
   };
 
@@ -34,31 +33,6 @@
 
   const services = { sample, db: native && plugins.Preferences ? db : null, user: { id: async () => 'local' } };
   window.claude = { use: async name => services[name] || null };
-
-  /* Réglages de la lecture photo */
-  window.reglagesPhoto = () => {
-    const c = read(), d = document.createElement('dialog');
-    d.setAttribute('aria-label', 'Lecture photo');
-    d.innerHTML = `<form class="in"><h2 style="font-size:26px">Lecture photo</h2>
-      <p>Renseignez l’adresse de votre serveur et votre code d’accès. Sans eux, la saisie manuelle fonctionne normalement.</p>
-      <label>Adresse du serveur<input type="text" id="ph-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://"></label>
-      <label>Code d’accès<input type="text" id="ph-code" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
-      <p class="warn" id="ph-err" role="status"></p>
-      <button class="main" type="submit">Enregistrer</button><button type="button" id="ph-x">Annuler</button></form>`;
-    document.body.append(d);
-    const f = d.querySelector('form'), url = d.querySelector('#ph-url'), code = d.querySelector('#ph-code');
-    url.value = c.url || ''; code.value = c.code || '';
-    d.querySelector('#ph-x').onclick = () => d.close();
-    d.onclose = () => d.remove();
-    f.onsubmit = e => {
-      e.preventDefault();
-      const u = url.value.trim(), k = code.value.trim();
-      if ((u || k) && !(/^https:\/\/[^\s]+$/.test(u) && k)) { d.querySelector('#ph-err').textContent = 'Indiquez une adresse commençant par https:// et un code, ou laissez les deux champs vides.'; return; }
-      localStorage.setItem(KEY, JSON.stringify({ url: u, code: k }));
-      location.reload();
-    };
-    d.showModal();
-  };
 
   /* Bouton retour d'Android */
   if (plugins.App) plugins.App.addListener('backButton', () => {

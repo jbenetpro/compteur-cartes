@@ -6,7 +6,6 @@ Un seul code pour trois formats : application Android, application iOS et versio
 |---|---|
 | `www` | l'application elle-même ; c'est ici qu'on la modifie |
 | `android`, `ios` | les projets natifs (Capacitor 9) |
-| `serveur-photo` | le petit serveur qui fait lire les photos par Claude |
 | `.github/workflows` | la fabrication automatique sur GitHub |
 
 Au premier lancement, l'application est vide : les parties enregistrées dans Claude ne sont pas transférées. La saisie manuelle fonctionne sans aucun compte ni serveur.
@@ -22,30 +21,13 @@ C'est la voie la plus rapide, sans store ni ordinateur Apple.
    - iPhone, dans Safari : Partager, puis « Sur l'écran d'accueil » ;
    - Android, dans Chrome : menu, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».
 
-L'application s'ouvre ensuite en plein écran et fonctionne hors ligne, sauf la lecture photo.
+L'application s'ouvre ensuite en plein écran et fonctionne hors ligne, lecture photo comprise.
 
-## Étape 2 : lecture photo (en pause)
+## Lecture photo du Uno
 
-La lecture photo est masquée. Pour la réactiver, mettez `PHOTO_ACTIVE` à `true` dans `www/platform.js`, puis suivez cette étape.
+La lecture se fait dans l'appareil, sans serveur, sans compte et sans envoi de photo. `www/lecteur.js` repère, recadre et identifie les cartes ; `www/modele.js` contient le modèle (environ 700 Ko). Elle reconnaît le Uno classique et la face claire du Uno Flip, cartes posées côte à côte.
 
-La clé d'Anthropic ne doit jamais être dans l'application : n'importe qui pourrait l'extraire. Elle reste sur ce serveur.
-
-Il faut un compte Cloudflare et une clé API créée sur la Console Claude (facturée à l'usage, séparément de l'abonnement Claude). Fixez une limite de dépenses dans la Console avant de commencer.
-
-```
-npm ci
-cd serveur-photo
-npx wrangler login
-npx wrangler secret put ANTHROPIC_API_KEY
-npx wrangler secret put CODE_ACCES
-npx wrangler deploy
-```
-
-- `CODE_ACCES` est un code long que vous inventez. Ne le partagez qu'avec les personnes qui peuvent utiliser votre clé.
-- Pour la version web, ajoutez son adresse sans chemin (`https://moncompte.github.io`) à `ORIGINES` dans `wrangler.toml`, puis relancez `npx wrangler deploy`.
-- Dans l'application : « Réglages de la lecture photo », puis collez l'adresse affichée par `wrangler deploy` et votre code.
-
-Le modèle se change avec `MODELE` dans `wrangler.toml`.
+Le modèle est entraîné avec les photos annotées de [Uno_Card_detection](https://github.com/Stormynova/Uno_Card_detection) (licence MIT), qui regroupe « uno-dataset » de l'université de Trente (CC BY 4.0) et « unocardmodel_v3 » d'Ivan Moskalev (domaine public). Images recadrées et transformées pour l'entraînement.
 
 ## Étape 3 : application Android
 
@@ -81,8 +63,7 @@ Avec un compte Apple gratuit, l'application expire au bout de 7 jours et il faut
 
 - **Nom** : les noms des jeux (Uno, Skyjo, 6 qui prend !, Dékal, Flip 7, Capybaraka, Mille Bornes, Skull King, Papayoo, Les Cinq Rois, Le Baron, Pickomino, Skull, Got Five!) appartiennent à leurs éditeurs. Vérifiez ce que vous pouvez citer avant de publier. Le nom affiché se trouve dans `capacitor.config.json`, `www/manifest.webmanifest`, `www/index.html`, `android/app/src/main/res/values/strings.xml` et `ios/App/App/Info.plist`.
 - **Identifiant** : `fr.jbenet.compteurcartes` devient définitif après la première publication.
-- **Lecture photo** : le code partagé convient à un usage familial. Pour le grand public, il faut des comptes et des quotas par utilisateur.
-- **Confidentialité** : préparez une politique de confidentialité (les photos sont envoyées à Anthropic pour être lues), les fiches de données des stores et, pour iOS, un fichier `PrivacyInfo.xcprivacy`.
+- **Confidentialité** : préparez une politique de confidentialité (les photos ne quittent pas l'appareil), les fiches de données des stores et, pour iOS, un fichier `PrivacyInfo.xcprivacy`.
 
 ## Modifier l'application
 
