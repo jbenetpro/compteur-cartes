@@ -24,7 +24,9 @@ C'est la voie la plus rapide, sans store ni ordinateur Apple.
 
 L'application s'ouvre ensuite en plein écran et fonctionne hors ligne, sauf la lecture photo.
 
-## Étape 2 : lecture photo
+## Étape 2 : lecture photo (en pause)
+
+La lecture photo est masquée. Pour la réactiver, mettez `PHOTO_ACTIVE` à `true` dans `www/platform.js`, puis suivez cette étape.
 
 La clé d'Anthropic ne doit jamais être dans l'application : n'importe qui pourrait l'extraire. Elle reste sur ce serveur.
 

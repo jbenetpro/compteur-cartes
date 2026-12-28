@@ -2,6 +2,8 @@
    - sauvegarde : dans le téléphone (Preferences en natif, localStorage sur le web)
    - lecture photo : votre petit serveur, voir le dossier serveur-photo */
 (() => {
+  /* Lecture photo en pause : passez à true pour la réactiver (voir LISEZMOI.md, étape 2). */
+  window.PHOTO_ACTIVE = false;
   const cap = window.Capacitor, native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
   const plugins = native ? { Preferences: window.capacitorPreferences.Preferences, App: window.capacitorApp.App } : {};
   const KEY = 'compteur-photo-reglages', STATE = 'compteur-partie';
@@ -9,7 +11,7 @@
   const base64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
 
   const sample = {
-    async limits() { const c = read(); return { images: !!(c.url && c.code) }; },
+    async limits() { const c = read(); return { images: !!(window.PHOTO_ACTIVE && c.url && c.code) }; },
     async json(prompt, opts) {
       const c = read(), images = await Promise.all((opts.images || []).map(base64));
       const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 90000);
