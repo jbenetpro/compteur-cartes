@@ -1,6 +1,6 @@
 {
   "appId": "fr.jbenet.compteurcartes",
-  "appName": "Compteur Uno",
+  "appName": "Compteur de jeux",
   "webDir": "www",
   "backgroundColor": "#d7222b",
   "server": {

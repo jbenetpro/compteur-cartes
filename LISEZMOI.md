@@ -1,4 +1,4 @@
-# Compteur Uno
+# Compteur de jeux
 
 Un seul code pour trois formats : application Android, application iOS et version web installable.
 
@@ -79,11 +79,13 @@ Avec un compte Apple gratuit, l'application expire au bout de 7 jours et il faut
 
 ## Avant une publication sur les stores
 
-- **Nom** : « Uno » est une marque de Mattel. Choisissez un autre nom et relisez les textes. Le nom affiché se trouve dans `capacitor.config.json`, `www/manifest.webmanifest`, `www/index.html`, `android/app/src/main/res/values/strings.xml` et `ios/App/App/Info.plist`.
+- **Nom** : les noms des jeux (Uno, Skyjo, 6 qui prend !, Dékal, Flip 7, Capybaraka) appartiennent à leurs éditeurs. Vérifiez ce que vous pouvez citer avant de publier. Le nom affiché se trouve dans `capacitor.config.json`, `www/manifest.webmanifest`, `www/index.html`, `android/app/src/main/res/values/strings.xml` et `ios/App/App/Info.plist`.
 - **Identifiant** : `fr.jbenet.compteurcartes` devient définitif après la première publication.
 - **Lecture photo** : le code partagé convient à un usage familial. Pour le grand public, il faut des comptes et des quotas par utilisateur.
 - **Confidentialité** : préparez une politique de confidentialité (les photos sont envoyées à Anthropic pour être lues), les fiches de données des stores et, pour iOS, un fichier `PrivacyInfo.xcprivacy`.
 
 ## Modifier l'application
+
+Les jeux sont décrits dans l'objet `VER` de `www/index.html` : cartes, points, limite, sens du classement et règles.
 
 Modifiez `www`, changez `VERSION` dans `www/sw.js`, puis envoyez vos changements sur GitHub : la version web se met à jour toute seule. Pour Android et iOS, lancez `npx cap sync` et refabriquez.
